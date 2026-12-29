@@ -9,8 +9,8 @@ st.set_page_config(page_title="Walmart Sales Predictor", page_icon="🛒", layou
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "RFSales.pkl"
-SCALER_PATH = BASE_DIR / "scaler.pkl"
-FEATURES_PATH = BASE_DIR / "feature_columns.pkl"
+SCALER_PATH = BASE_DIR / "sales_scaler.pkl"
+FEATURES_PATH = BASE_DIR / "Sales_columns.pkl"
 
 
 def _load_file(path: Path):
@@ -62,21 +62,37 @@ except Exception as err:
     st.stop()
 
 st.title("Walmart Weekly Sales Predictor")
-st.write("Enter feature values below to predict weekly sales.")
+st.write("Enter store and weekly details below to predict weekly sales.")
 
-# Build inputs dynamically from your saved feature_columns
-input_values = {}
-cols = st.columns(2)
-for idx, col_name in enumerate(feature_columns):
-    with cols[idx % 2]:
-        input_values[col_name] = st.number_input(
-            label=str(col_name),
-            value=0.0,
-            format="%.4f",
-        )
+col1, col2 = st.columns(2)
+with col1:
+    store = st.selectbox("Store", options=list(range(1, 46)), index=0)
+    holiday_flag = st.selectbox("Holiday Week?", options=[0, 1], format_func=lambda x: "Yes (1)" if x == 1 else "No (0)")
+    temperature = st.number_input("Temperature (°F)", value=60.0, format="%.2f")
+    fuel_price = st.number_input("Fuel Price ($)", value=3.36, format="%.3f")
+
+with col2:
+    cpi = st.number_input("CPI", value=171.58, format="%.4f")
+    unemployment = st.number_input("Unemployment (%)", value=8.0, format="%.3f")
+    date_input = st.date_input("Date")
 
 if st.button("Predict Sales", type="primary"):
-    input_df = pd.DataFrame([input_values], columns=feature_columns)
+    # Build input dictionary with base features
+    row = {
+        "Holiday_Flag": holiday_flag,
+        "Temperature": temperature,
+        "Fuel_Price": fuel_price,
+        "CPI": cpi,
+        "Unemployment": unemployment,
+        "day": date_input.day,
+        "month": date_input.month,
+        "year": date_input.year,
+        f"Store_{store}": 1,
+    }
+
+    # Align columns to exact order from training (fills other Store_* with 0)
+    input_df = pd.DataFrame([row]).reindex(columns=feature_columns, fill_value=0)
+
     try:
         scaled_input = scaler.transform(input_df)
         prediction = model.predict(scaled_input)[0]
