@@ -1,3 +1,4 @@
+*.pkl filter=lfs diff=lfs merge=lfs -text
 Walmart-Sales-main/RFSales.pkl filter=lfs diff=lfs merge=lfs -text
 Walmart-Sales-main/Sales_columns.pkl filter=lfs diff=lfs merge=lfs -text
 Walmart-Sales-main/sales_scaler.pkl filter=lfs diff=lfs merge=lfs -text
